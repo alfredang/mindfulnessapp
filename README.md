@@ -1,10 +1,10 @@
 # Mindfulness
 
-A native iOS app for practicing mindfulness — **3 guided meditations** in **4 voices** (English
-female/male and 中文 female/male), playing locally on your iPhone behind a calm generative
-"aurora" backdrop. Pick a **session** and **length**, choose your **voice**, optionally add
-**background music from your own library** (with a volume control), and use simple Start / Pause /
-Stop controls with a scrubber. Playback **keeps running when the phone is locked**. No account,
+A native iOS app for practicing mindfulness — **4 guided meditations** in **4 voices** (English
+female/male and 中文 female/male), playing locally on your iPhone behind one of **6 calm animated
+backdrops**. Pick a **session** and **length**, choose your **voice**, and play **background music**
+— two bundled soundtracks, a song from your Apple Music library, or your own MP3s — with a volume
+control. A single Start ⇄ Stop button plus Pause / Resume and a scrubber drive the session. Playback **keeps running when the phone is locked**. No account,
 no network, no data collection.
 
 ![Mindfulness — practice screen](screenshot.png)
@@ -20,19 +20,23 @@ no network, no data collection.
 - **Swift 6 / SwiftUI** — single-screen declarative UI
 - **AVFoundation** — `AVAudioPlayer` for the guided voice plus a looping background-music player
 - **MediaPlayer** — `MPMediaPickerController` to pick background music from the user's library
+- **Files import** — `fileImporter` for the user's own MP3 / M4A / WAV files (iCloud Drive, Google Drive, …)
 - **XcodeGen** — the Xcode project is generated from [`project.yml`](project.yml)
 - **GitHub Actions** — auto-build + sign + submit to the App Store on every push to `main`
 
 ## Features
 
-- 🧘 **3 guided meditations** — "Mindfulness Practice" plus 5- and 10-minute Awareness of Breath
+- 🧘 **4 guided meditations** — "Mindfulness Practice", 5- and 10-minute Awareness of Breath, and
+  "Just Sitting" (10-minute open awareness), each closing with a struck meditation bell
 - 🗣️ **4 voices** — English female & male (neural), 中文 female & male
 - ⏱️ **Adjustable session length** — 5 / 10 / 15 / 20 min, with the closing "wake-up" always
   landing exactly at the chosen time
 - 🔒 **Background-safe** — audio continues when the phone locks or the app is backgrounded
-- 🎵 **Background music** — play a song from your own library, gently under the voice, with a
-  volume control (default 50%)
-- ▶️ **Start / Pause / Stop** transport with a draggable progress scrubber
+- 🎵 **Background music** — on by default with two bundled soundtracks ("Stillness in the Breath",
+  "Breath Between Bowls"); add a song from your Apple Music library or import your own MP3s;
+  volume control (default 50%), fades out at the end of the session
+- 🌌 **6 animated backdrops** — Aurora, Breathing Orb, Ripples, Starry Night, Ocean Waves, Fireflies
+- ▶️ **Start ⇄ Stop** toggle plus **Pause / Resume**, with a draggable progress scrubber
 - 📱 **iPhone-only**, portrait, fully offline — nothing leaves the device
 
 ## Architecture
@@ -43,13 +47,15 @@ Swift files under [`MindfulnessPractice/Sources/`](MindfulnessPractice/Sources/)
 |------|------|
 | `MindfulnessPracticeApp.swift` | `@main` entry → `MainTabView` |
 | `MainTabView.swift` | Bottom tabs (Practice / Settings / Feedback / About); owns the shared `PracticeSettings` |
-| `Catalog.swift` | Data model — sessions (flexible/fixed) + voices; resolves audio file names |
-| `PracticeSettings.swift` | `@MainActor` `ObservableObject` persisting session/voice/length/music to `UserDefaults` |
-| `PracticeView.swift` | Practice UI — top-nav (session, length, music toggle), scrubber, transport, animated backdrop |
+| `Catalog.swift` | Data model — sessions (flexible/fixed), voices, bundled soundtracks; resolves audio file names |
+| `PracticeSettings.swift` | `@MainActor` `ObservableObject` persisting session/voice/length/backdrop/music to `UserDefaults` |
+| `PracticeView.swift` | Practice UI — top-nav (session, length, backdrop, music toggle), scrubber, transport, animated backdrop |
 | `PracticePlayerViewModel.swift` | `@MainActor` `ObservableObject` — schedules intro/outro + music on the **audio-device clock** so the session survives backgrounding; handles interruptions |
-| `SettingsView.swift` | Voice picker + background-music config (song, volume, enable) |
+| `SettingsView.swift` | Voice, backdrop grid, soundtrack list (bundled / Apple Music / imported), volume |
+| `MusicSources.swift` | `MusicChoice` (bundled / library / file) and `ImportedMusic` (user files in Documents) |
 | `MusicPicker.swift` | `MPMediaPickerController` wrapper; restores a saved song via `persistentID` |
-| `MoodAnimationView.swift` | Generative aurora backdrop (drifting colour fields + rising motes) |
+| `Backdrops.swift` | The 6 backdrops (`Backdrop` enum + `BackdropView`); Canvas + `TimelineView` |
+| `MoodAnimationView.swift` | The Aurora backdrop (drifting colour fields + rising motes) |
 | `Theme.swift` | Central color palette (zen sage) |
 
 Playback is driven by hardware time (`AVAudioPlayer.play(atTime:)`), not a foreground `Timer`, so
@@ -70,12 +76,14 @@ xcodebuild -project MindfulnessPractice.xcodeproj \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-> **Audio:** the 16 narration tracks (3 sessions × 4 voices) live in
+> **Audio:** the 20 narration tracks (4 sessions × 4 voices) live in
 > [`MindfulnessPractice/Resources/audio/`](MindfulnessPractice/Resources/audio/) and are
 > regenerated by [`scripts/generate_audio.py`](scripts/generate_audio.py). English uses the
 > neural on-device TTS [kyutai `pocket-tts`](https://github.com/kyutai-labs/pocket-tts) (female
 > voice "anna", male voice-cloned); 中文 uses macOS `say`. All are slowed + warmed + softened
-> (atempo, EQ, gentle reverb) in ffmpeg for a calm, unhurried delivery.
+> (atempo, EQ, gentle reverb) in ffmpeg for a calm, unhurried delivery. The closing bell is
+> synthesised from inharmonic partials and mixed in after mastering. The two bundled
+> soundtracks live in [`MindfulnessPractice/Resources/music/`](MindfulnessPractice/Resources/music/).
 
 ## App Store submission & CI/CD
 

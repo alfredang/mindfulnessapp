@@ -23,7 +23,7 @@ struct MoodAnimationView: View {
                     Circle()
                         .fill(blob.color.opacity(blob.opacity))
                         .frame(width: size * blob.size)
-                        .blur(radius: blob.blur)
+                        .blur(radius: blob.blur * size / 390)   // scale so thumbnails look the same
                         .offset(x: size * (phase ? blob.to.x : blob.from.x),
                                 y: size * (phase ? blob.to.y : blob.from.y))
                         .scaleEffect(phase ? 1.08 : 0.94)

@@ -19,6 +19,7 @@ targets:
     sources:
       - path: MindfulnessPractice/Sources
       - path: MindfulnessPractice/Resources/audio
+      - path: MindfulnessPractice/Resources/music
       - path: MindfulnessPractice/Resources/Assets.xcassets
     info:
       path: MindfulnessPractice/Info.plist
@@ -29,6 +30,8 @@ targets:
         CFBundleIconName: AppIcon
         ITSAppUsesNonExemptEncryption: false
         NSAppleMusicUsageDescription: "Choose a song from your music library to play gently in the background during your meditation."
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

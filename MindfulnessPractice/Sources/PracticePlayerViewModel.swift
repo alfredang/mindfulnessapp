@@ -11,6 +11,9 @@ import Foundation
 @MainActor
 final class PracticePlayerViewModel: ObservableObject {
     @Published var isPlaying = false
+    /// True from Start until Stop (or the session ends) — including while paused.
+    /// Drives the Start ⇄ Stop button.
+    @Published private(set) var isSessionActive = false
     @Published var currentTime: Double = 0
     @Published private(set) var sessionLength: Double = 0
     @Published var audioMissing = false
@@ -24,14 +27,16 @@ final class PracticePlayerViewModel: ObservableObject {
 
     private var session = Catalog.sessions[0]
     private var preferredLength: Double = 10 * 60
-    private var musicEnabledPref = false
     private var musicVolumePref = 0.5
+    private var loadedMusicKey: String?
+    private var resumeAfterInterruption = false
 
     private var ticker: Timer?
     private var anchorDate: Date?
     private var anchorElapsed: Double = 0
 
     private let minGap: Double = 30        // shortest mid-session silence we allow
+    private let musicFadeOut: Double = 8   // music fades over the final seconds
 
     init() {
         configureAudioSession()
@@ -70,20 +75,27 @@ final class PracticePlayerViewModel: ObservableObject {
 
     // MARK: - Background music
 
-    func applyMusic(enabled: Bool, volume: Double, title: String?, persistentID: UInt64) {
-        musicEnabledPref = enabled
+    /// Apply the background-music settings. Switching track mid-session swaps the
+    /// music in place without interrupting the voice.
+    func applyMusic(enabled: Bool, volume: Double, music: ResolvedMusic?) {
         musicVolumePref = volume
-
-        if enabled, let title, persistentID != 0 {
-            if musicPlayer == nil {
-                loadMusic(title: title, persistentID: persistentID)
-            }
-            musicPlayer?.volume = musicLevel
-            if isPlaying, musicPlayer?.isPlaying == false { musicPlayer?.play() }
-        } else {
+        guard enabled, let music else {
             musicPlayer?.stop()
             musicPlayer = nil
+            loadedMusicKey = nil
+            musicError = nil
+            return
         }
+        if music.key != loadedMusicKey || musicPlayer == nil {
+            musicPlayer?.stop()
+            musicPlayer = nil
+            loadedMusicKey = music.key
+            loadMusic(music)
+            if isPlaying, let player = musicPlayer {
+                startMusic(player, at: player.deviceCurrentTime + 0.05, sessionTime: clampedNow())
+            }
+        }
+        musicPlayer?.volume = musicLevel
     }
 
     func setMusicVolume(_ volume: Double) {
@@ -95,30 +107,45 @@ final class PracticePlayerViewModel: ObservableObject {
     /// into a quiet ceiling so it never overpowers the narration.
     private var musicLevel: Float { Float(musicVolumePref) * 0.45 }
 
-    private func loadMusic(title: String, persistentID: UInt64) {
-        guard let url = MusicLibrary.assetURL(forPersistentID: persistentID) else {
-            musicError = "“\(title)” can’t be played — choose a song downloaded to this device."
+    private func loadMusic(_ music: ResolvedMusic) {
+        guard let url = music.url else {
+            musicError = "“\(music.title)” can’t be played here — Apple Music streaming songs are copy-protected. Pick a song you own, or another soundtrack."
             return
         }
         do {
             let player = try AVAudioPlayer(contentsOf: url)
-            player.numberOfLoops = -1
             player.volume = musicLevel
             player.prepareToPlay()
             musicPlayer = player
             musicError = nil
         } catch {
-            musicError = "Couldn’t play “\(title)”."
+            musicError = "Couldn’t play “\(music.title)”."
         }
+    }
+
+    /// Start the music at the position it would be at `sessionTime` into the session
+    /// (so pause/resume and seeking stay in step), looping just enough to cover the
+    /// rest of the session — all on the device clock, so it carries on when locked.
+    private func startMusic(_ music: AVAudioPlayer, at deviceTime: TimeInterval, sessionTime: Double) {
+        let unit = max(music.duration, 1)
+        let position = sessionTime.truncatingRemainder(dividingBy: unit)
+        let remainingAfterFirstPass = sessionLength - sessionTime - (unit - position)
+        music.numberOfLoops = remainingAfterFirstPass > 0 ? Int(ceil(remainingAfterFirstPass / unit)) : 0
+        music.currentTime = position
+        music.volume = musicLevel
+        music.play(atTime: deviceTime)
     }
 
     // MARK: - Transport
 
+    /// Start a session, or resume a paused one from where it left off.
     func start() {
-        guard introPlayer != nil else { return }
+        guard introPlayer != nil, !isPlaying else { return }
         if currentTime >= sessionLength - 0.3 { currentTime = 0 }
+        try? AVAudioSession.sharedInstance().setActive(true)
         schedule(from: currentTime)
         isPlaying = true
+        isSessionActive = true
         startTicker()
     }
 
@@ -140,8 +167,10 @@ final class PracticePlayerViewModel: ObservableObject {
         outroPlayer?.currentTime = 0
         ticker?.invalidate()
         isPlaying = false
+        isSessionActive = false
         currentTime = 0
         anchorDate = nil
+        musicPlayer?.volume = musicLevel
     }
 
     func seek(to seconds: Double) {
@@ -150,6 +179,7 @@ final class PracticePlayerViewModel: ObservableObject {
         if isPlaying {
             introPlayer?.pause()
             outroPlayer?.pause()
+            musicPlayer?.pause()
             schedule(from: clamped)
         }
     }
@@ -186,11 +216,7 @@ final class PracticePlayerViewModel: ObservableObject {
 
         // Music: loop enough to cover the remaining session, then fall silent.
         if let music = musicPlayer {
-            let remaining = max(sessionLength - t, 0)
-            let unit = max(music.duration, 1)
-            music.numberOfLoops = remaining > unit ? Int(ceil(remaining / unit)) : 0
-            music.currentTime = 0
-            music.play(atTime: base)
+            startMusic(music, at: base, sessionTime: t)
         }
 
         anchorElapsed = t
@@ -250,10 +276,13 @@ final class PracticePlayerViewModel: ObservableObject {
         guard let typeRaw, let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else { return }
         switch type {
         case .began:
+            // Only auto-resume a session the interruption paused, not one the user paused.
+            resumeAfterInterruption = isPlaying
             if isPlaying { pause() }
         case .ended:
             let opts = optionRaw.map { AVAudioSession.InterruptionOptions(rawValue: $0) }
-            if opts?.contains(.shouldResume) == true { start() }
+            if resumeAfterInterruption, opts?.contains(.shouldResume) == true { start() }
+            resumeAfterInterruption = false
         @unknown default:
             break
         }
@@ -269,6 +298,10 @@ final class PracticePlayerViewModel: ObservableObject {
     private func tick() {
         guard isPlaying else { return }
         currentTime = clampedNow()
-        if currentTime >= sessionLength - 0.05 { stop() }
+        let remaining = sessionLength - currentTime
+        if let music = musicPlayer, remaining < musicFadeOut {
+            music.volume = musicLevel * Float(max(remaining, 0) / musicFadeOut)
+        }
+        if remaining <= 0.05 { stop() }
     }
 }

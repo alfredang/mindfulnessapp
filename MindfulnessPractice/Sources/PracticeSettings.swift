@@ -1,7 +1,7 @@
 import Foundation
 
-/// User choices that persist across launches (session, voice, length, and the
-/// background-music selection / volume). Backed by `UserDefaults`.
+/// User choices that persist across launches (session, voice, length, background
+/// animation, and the background-music selection / volume). Backed by `UserDefaults`.
 @MainActor
 final class PracticeSettings: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -10,40 +10,130 @@ final class PracticeSettings: ObservableObject {
     @Published var voiceId: String { didSet { defaults.set(voiceId, forKey: K.voice) } }
     /// Chosen length (seconds) for the flexible session.
     @Published var sessionLength: Double { didSet { defaults.set(sessionLength, forKey: K.length) } }
+    /// `Backdrop.rawValue` of the animated background behind the practice screen.
+    @Published var backdropId: String { didSet { defaults.set(backdropId, forKey: K.backdrop) } }
 
     @Published var musicEnabled: Bool { didSet { defaults.set(musicEnabled, forKey: K.musicOn) } }
     /// 0...1 — scales the (already quiet) background-music level. Default 0.5.
     @Published var musicVolume: Double { didSet { defaults.set(musicVolume, forKey: K.musicVol) } }
+    /// `MusicChoice.key` of the selected soundtrack.
+    @Published var musicChoiceKey: String { didSet { defaults.set(musicChoiceKey, forKey: K.musicChoice) } }
+    /// The song picked from the Music library (shown as one more soundtrack option).
     @Published var musicTitle: String? { didSet { defaults.set(musicTitle, forKey: K.musicTitle) } }
-    /// Persistent id of the chosen `MPMediaItem`, so the song survives relaunch.
+    /// Persistent id of that `MPMediaItem`, so the song survives relaunch.
     @Published var musicPersistentID: UInt64 { didSet { defaults.set(String(musicPersistentID), forKey: K.musicID) } }
+    /// File names of the user's imported audio files (see `ImportedMusic`).
+    @Published private(set) var importedMusic: [String] = []
 
     var session: MeditationSession { Catalog.session(sessionId) }
     var voice: Voice { Catalog.voice(voiceId) }
+    var backdrop: Backdrop { Backdrop(rawValue: backdropId) ?? .aurora }
+    var hasLibrarySong: Bool { musicPersistentID != 0 && musicTitle != nil }
 
     init() {
         sessionId = defaults.string(forKey: K.session) ?? Catalog.sessions[0].id
         voiceId = defaults.string(forKey: K.voice) ?? Catalog.voices[0].id
         let storedLen = defaults.double(forKey: K.length)
         sessionLength = storedLen > 0 ? storedLen : 10 * 60
-        musicEnabled = defaults.bool(forKey: K.musicOn)
+        backdropId = defaults.string(forKey: K.backdrop) ?? Backdrop.aurora.rawValue
+        // Music is on by default now that the app ships its own soundtracks.
+        musicEnabled = defaults.object(forKey: K.musicOn) as? Bool ?? true
         let storedVol = defaults.object(forKey: K.musicVol) as? Double
         musicVolume = storedVol ?? 0.5
-        musicTitle = defaults.string(forKey: K.musicTitle)
-        musicPersistentID = UInt64(defaults.string(forKey: K.musicID) ?? "") ?? 0
+        let title = defaults.string(forKey: K.musicTitle)
+        let pid = UInt64(defaults.string(forKey: K.musicID) ?? "") ?? 0
+        musicTitle = title
+        musicPersistentID = pid
+        // Earlier versions only had a library song: keep using it if one was chosen.
+        musicChoiceKey = defaults.string(forKey: K.musicChoice)
+            ?? (pid != 0 ? MusicChoice.library.key : MusicChoice.default.key)
+        importedMusic = ImportedMusic.list()
     }
 
-    func clearMusic() {
+    // MARK: - Background music
+
+    /// The selection that will actually play: falls back to the default bundled
+    /// track when the chosen one has gone (file deleted, library song removed).
+    var activeMusicChoice: MusicChoice {
+        switch MusicChoice(key: musicChoiceKey) {
+        case .bundled(let id) where Catalog.bundledTracks.contains(where: { $0.id == id }):
+            return .bundled(id)
+        case .library where hasLibrarySong:
+            return .library
+        case .file(let name) where importedMusic.contains(name):
+            return .file(name)
+        default:
+            return .default
+        }
+    }
+
+    /// The active choice resolved to a title + playable URL.
+    func resolvedMusic() -> ResolvedMusic {
+        let choice = activeMusicChoice
+        switch choice {
+        case .bundled(let id):
+            let track = Catalog.bundledTracks.first { $0.id == id } ?? Catalog.bundledTracks[0]
+            return ResolvedMusic(key: choice.key, title: track.title, url: track.url)
+        case .library:
+            return ResolvedMusic(key: choice.key, title: musicTitle ?? "Library song",
+                                 url: MusicLibrary.assetURL(forPersistentID: musicPersistentID))
+        case .file(let name):
+            return ResolvedMusic(key: choice.key, title: ImportedMusic.title(for: name),
+                                 url: ImportedMusic.url(for: name))
+        }
+    }
+
+    func select(_ choice: MusicChoice) {
+        musicChoiceKey = choice.key
+        musicEnabled = true
+    }
+
+    func setLibrarySong(title: String, persistentID: UInt64) {
+        musicTitle = title
+        musicPersistentID = persistentID
+        select(.library)
+    }
+
+    func removeLibrarySong() {
         musicTitle = nil
         musicPersistentID = 0
+        if musicChoiceKey == MusicChoice.library.key { musicChoiceKey = MusicChoice.default.key }
+    }
+
+    /// Import files picked in the Files app. Selects the last one that worked and
+    /// returns a message describing any that failed (nil when all succeeded).
+    func importMusic(from urls: [URL]) -> String? {
+        var failures: [String] = []
+        var lastImported: String?
+        for url in urls {
+            do { lastImported = try ImportedMusic.importFile(from: url) }
+            catch { failures.append(error.localizedDescription) }
+        }
+        refreshImportedMusic()
+        if let lastImported { select(.file(lastImported)) }
+        return failures.isEmpty ? nil : failures.joined(separator: "\n")
+    }
+
+    func deleteImportedMusic(_ name: String) {
+        ImportedMusic.delete(name)
+        refreshImportedMusic()
+        if musicChoiceKey == MusicChoice.file(name).key { musicChoiceKey = MusicChoice.default.key }
+    }
+
+    /// Re-scan Documents (files can also arrive via the Files app or Finder).
+    func refreshImportedMusic() {
+        let list = ImportedMusic.list()
+        if list != importedMusic { importedMusic = list }
     }
 
     private enum K {
         static let session = "pref.sessionId"
         static let voice = "pref.voiceId"
         static let length = "pref.sessionLength"
+        static let backdrop = "pref.backdrop"
         static let musicOn = "pref.musicEnabled"
         static let musicVol = "pref.musicVolume"
+        static let musicChoice = "pref.musicChoice"
         static let musicTitle = "pref.musicTitle"
         static let musicID = "pref.musicPersistentID"
     }

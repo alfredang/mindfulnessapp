@@ -11,7 +11,10 @@ struct PracticeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MoodAnimationView().ignoresSafeArea()
+                BackdropView(style: settings.backdrop)
+                    .id(settings.backdrop)
+                    .transition(.opacity)
+                    .ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     header
@@ -27,16 +30,19 @@ struct PracticeView: View {
                         )
                 }
             }
+            .animation(.easeInOut(duration: 0.8), value: settings.backdrop)
             .toolbar { topNav }
             .toolbarBackground(.hidden, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
         }
-        .onAppear { reloadAudio(); applyMusic() }
+        .onAppear { settings.refreshImportedMusic(); reloadAudio() }
         .onChange(of: settings.sessionId) { _, _ in reloadAudio() }
         .onChange(of: settings.voiceId) { _, _ in reloadAudio() }
         .onChange(of: settings.sessionLength) { _, new in viewModel.setPreferredLength(new) }
         .onChange(of: settings.musicEnabled) { _, _ in applyMusic() }
+        .onChange(of: settings.musicChoiceKey) { _, _ in applyMusic() }
         .onChange(of: settings.musicPersistentID) { _, _ in applyMusic() }
+        .onChange(of: settings.importedMusic) { _, _ in applyMusic() }
         .onChange(of: settings.musicVolume) { _, new in viewModel.setMusicVolume(new) }
         .onChange(of: viewModel.currentTime) { _, newValue in
             guard !isScrubbing else { return }
@@ -44,7 +50,7 @@ struct PracticeView: View {
         }
     }
 
-    // MARK: - Top navigation (session • length • music toggle)
+    // MARK: - Top navigation (session • length • backdrop • music toggle)
 
     @ToolbarContentBuilder
     private var topNav: some ToolbarContent {
@@ -65,6 +71,17 @@ struct PracticeView: View {
 
         ToolbarItemGroup(placement: .topBarTrailing) {
             lengthControl
+            Menu {
+                Picker("Background", selection: $settings.backdropId) {
+                    ForEach(Backdrop.allCases) { b in
+                        Label(b.title, systemImage: b.icon).tag(b.rawValue)
+                    }
+                }
+            } label: {
+                Image(systemName: "sparkles")
+            }
+            .tint(Theme.ink)
+            .accessibilityLabel("Background animation")
             Button {
                 settings.musicEnabled.toggle()
             } label: {
@@ -126,8 +143,8 @@ struct PracticeView: View {
                     .foregroundStyle(Theme.mutedInk)
                     .multilineTextAlignment(.center)
             }
-            if settings.musicEnabled, settings.musicTitle == nil {
-                Text("Choose a song in Settings to play under your practice.")
+            if settings.musicEnabled, let musicError = viewModel.musicError {
+                Text(musicError)
                     .font(.footnote)
                     .foregroundStyle(Theme.mutedInk)
                     .multilineTextAlignment(.center)
@@ -154,13 +171,25 @@ struct PracticeView: View {
                     .frame(width: 68, alignment: .trailing)
             }
 
-            HStack(spacing: 28) {
-                controlButton(title: "Start", systemImage: "play.fill") { viewModel.start() }
-                    .disabled(viewModel.audioMissing)
-                controlButton(title: "Pause", systemImage: "pause.fill") { viewModel.pause() }
-                    .opacity(viewModel.isPlaying ? 1 : 0.72)
-                controlButton(title: "Stop", systemImage: "stop.fill") { viewModel.stop() }
+            // Start turns into Stop once a session is running; Stop resets it to Start.
+            // Pause / Resume only applies while a session is running.
+            HStack(spacing: 44) {
+                if viewModel.isSessionActive {
+                    controlButton(title: "Stop", systemImage: "stop.fill", prominent: true) { viewModel.stop() }
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                } else {
+                    controlButton(title: "Start", systemImage: "play.fill", prominent: true) { viewModel.start() }
+                        .disabled(viewModel.audioMissing)
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                }
+                controlButton(title: viewModel.isPlaying || !viewModel.isSessionActive ? "Pause" : "Resume",
+                              systemImage: viewModel.isPlaying || !viewModel.isSessionActive ? "pause.fill" : "play.fill") {
+                    viewModel.isPlaying ? viewModel.pause() : viewModel.start()
+                }
+                .disabled(!viewModel.isSessionActive)
+                .opacity(viewModel.isSessionActive ? 1 : 0.4)
             }
+            .animation(.spring(duration: 0.3), value: viewModel.isSessionActive)
         }
     }
 
@@ -174,16 +203,18 @@ struct PracticeView: View {
 
     private func applyMusic() {
         viewModel.applyMusic(enabled: settings.musicEnabled, volume: settings.musicVolume,
-                             title: settings.musicTitle, persistentID: settings.musicPersistentID)
+                             music: settings.musicEnabled ? settings.resolvedMusic() : nil)
     }
 
-    private func controlButton(title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func controlButton(title: String, systemImage: String, prominent: Bool = false,
+                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 7) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 28, weight: .semibold))
-                    .frame(width: 62, height: 62)
-                    .background(Theme.surface, in: Circle())
+                    .font(.system(size: prominent ? 32 : 28, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: prominent ? 72 : 62, height: prominent ? 72 : 62)
+                    .background(prominent ? Theme.surfaceStrong : Theme.surface, in: Circle())
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                 Text(title)
                     .font(.system(.subheadline, design: .rounded))

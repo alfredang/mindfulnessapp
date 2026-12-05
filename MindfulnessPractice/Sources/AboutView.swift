@@ -27,7 +27,7 @@ struct AboutView: View {
                             Text("Mindfulness Practice")
                                 .font(.system(.title3, design: .rounded).weight(.bold))
                                 .foregroundStyle(Theme.ink)
-                            Text("A quiet space for guided breath meditation. Press play, follow the soothing voice and the gently breathing light, and let each session bring you back to calm — choose your length and add soft background music if you like.")
+                            Text("A quiet space for guided breath meditation. Press play, follow the soothing voice and the gently breathing light, and let each session bring you back to calm — choose your length, a calming animated background, and soft background music — our own soundtracks or your own songs.")
                                 .font(.callout)
                                 .foregroundStyle(Theme.mutedInk)
                         }

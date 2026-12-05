@@ -5,15 +5,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this app is
 
 A native iOS (iPhone) SwiftUI app for practicing mindfulness. The **Practice** tab plays a
-bundled guided-meditation voiceover behind a generative "aurora" backdrop (`MoodAnimationView`),
-with a scrubber and Start / Pause / Stop transport. Audio **continues when the phone locks / the
+bundled guided-meditation voiceover behind one of 6 animated backdrops (`Backdrops.swift`),
+with a scrubber, a Start ⇄ Stop toggle (Start becomes Stop while a session runs; Stop resets to
+Start) and Pause ⇄ Resume. Audio **continues when the phone locks / the
 app is backgrounded** (`UIBackgroundModes: audio`); playback is scheduled on the audio-device
 clock (`play(atTime:)`) so it never depends on a foreground `Timer`.
 
-There are **3 guided sessions × 4 voices** (16 bundled `.m4a` files in `Resources/audio/`):
+There are **4 guided sessions × 4 voices** (20 bundled `.m4a` files in `Resources/audio/`):
 
 - Sessions: `original` ("Mindfulness Practice", **flexible** 5/10/15/20 min), `awareness10`
-  (Trinh Mai, ~8 min, fixed) and `awareness5` (Heidi, ~5 min, fixed). See `Catalog.swift`.
+  (Trinh Mai, ~8 min, fixed), `awareness5` (Heidi, ~5 min, fixed) and `sitting10` ("Just
+  Sitting", ~10.5 min, fixed, timeline-placed sections + closing bell). See `Catalog.swift`.
 - Voices: `en-f` (English female, neural), `en-m` (English male, neural), `zh-f` (中文 female,
   Apple TTS), `zh-m` (中文 male, Apple TTS).
 
@@ -21,10 +23,14 @@ The **flexible** session uses two clips per voice (`<id>-<voice>-intro` + `-outr
 schedules a variable silence between them so the closing "wake-up" always lands exactly at the
 chosen length. **Fixed** sessions are a single pre-paced clip (length = the file's duration).
 
-Top nav (Practice screen): session picker, length picker (flexible only), and a background-music
-on/off toggle. The **Settings** tab holds voice selection and background-music config (pick a
-song from the Music library via `MPMediaPickerController`, volume — default 50%, persisted by
-`MPMediaItem.persistentID`). No login, no backend, no data collection — everything plays locally.
+Top nav (Practice screen): session picker, length picker (flexible only), backdrop picker and a
+background-music on/off toggle. The **Settings** tab holds voice, a live 6-backdrop grid, and
+background music: **on by default** with two bundled soundtracks (`Resources/music/*.mp3`), plus a
+song from the Music library (`MPMediaPickerController`, persisted by `persistentID`; DRM'd
+streaming tracks have no `assetURL` and can't play) or the user's own files imported via
+`fileImporter` into Documents (`ImportedMusic`; Documents is also exposed in Files/Finder via
+`UIFileSharingEnabled`). Selection is a `MusicChoice` key; a missing choice falls back to the
+first bundled track. Volume default 50%; music fades over the last 8 s. No login, no backend, no data collection — everything plays locally.
 
 ### Regenerating the audio
 
@@ -33,7 +39,11 @@ files). English uses [kyutai `pocket-tts`](https://github.com/kyutai-labs/pocket
 the original `anna` timbre (`original-en-f` is re-paced from the old `MindfulnessPractice.m4a`;
 new scripts clone it), male is cloned from a `say` reference. Chinese uses macOS `say` (Tingting /
 Eddy) with translations embedded in the script. Calming polish (slow + warm + reverb) is applied
-in ffmpeg. Requires `pocket-tts`, `ffmpeg`, and macOS `say`.
+in ffmpeg. The bell is synthesised (`bell_wav`, numpy/scipy) and mixed in **after** mastering.
+`python3 scripts/generate_audio.py <session> --force` rebuilds one session; TTS chunks are cached
+by text hash in `build/audiowork`. Gotcha: pocket-tts writes streaming WAVs whose header claims
+1e9 frames — `wav_dur` caps by file size; never trust `nframes`. Requires `pocket-tts`, `ffmpeg`,
+macOS `say`, numpy + scipy.
 
 ## Build & run
 
@@ -64,8 +74,8 @@ Swift files under `MindfulnessPractice/Sources/`:
   `.flexible`/`.fixed`) and `Voice`, plus the `Catalog` lists. Audio is resolved by name here.
 - **PracticeSettings.swift** — `@MainActor ObservableObject` persisting all user choices
   (session, voice, length, music enabled/volume/title/persistentID) to `UserDefaults`.
-- **PracticeView.swift** — Practice UI: top-nav controls (session, length, music toggle),
-  header, the `MoodAnimationView` backdrop, scrubber + transport. Reacts to settings via
+- **PracticeView.swift** — Practice UI: top-nav controls (session, length, backdrop, music
+  toggle), header, the `BackdropView`, scrubber + transport (Start⇄Stop, Pause⇄Resume). Reacts to settings via
   `.onChange` → `viewModel.load(...)` / `applyMusic(...)`.
 - **PracticePlayerViewModel.swift** — `@MainActor ObservableObject`. Loads the intro (+ optional
   outro) `AVAudioPlayer` for the current session/voice and an optional looping music player.
@@ -73,15 +83,20 @@ Swift files under `MindfulnessPractice/Sources/`:
   scheduled outro) survives backgrounding; a 0.2s `Timer` only drives the on-screen scrubber.
   Handles audio-session interruptions (auto-pause / resume). `musicLevel` scales the 0…1 user
   volume into a quiet ceiling (×0.45).
-- **SettingsView.swift** — voice picker + background-music config (song, volume, enable/remove).
+- **SettingsView.swift** — voice picker, backdrop grid, soundtrack list (bundled / library /
+  imported, swipe to remove), Apple Music + Files import, volume.
+- **MusicSources.swift** — `MusicChoice`, `ResolvedMusic`, `ImportedMusic` (user files).
+- **Backdrops.swift** — `Backdrop` enum + `BackdropView` (Aurora → `MoodAnimationView`; the
+  other five are `Canvas` + `TimelineView` at 30 fps, scale with frame so thumbnails work).
 - **MusicPicker.swift** — `MPMediaPickerController` wrapper returning title + `persistentID` +
   `assetURL`; `MusicLibrary.assetURL(forPersistentID:)` restores a saved song. Needs
   `NSAppleMusicUsageDescription`.
-- **MoodAnimationView.swift** — generative aurora backdrop (drifting colour blobs + rising motes).
+- **MoodAnimationView.swift** — the Aurora backdrop (drifting colour blobs + rising motes).
 - **Theme.swift** — all colors (a zen sage palette). Change the look here, not inline.
 
 Audio is loaded by name from the bundle (missing → `audioMissing`, the UI degrades gracefully,
-no `fatalError`). The `Resources/audio` folder must stay listed under `sources:` in `project.yml`;
+no `fatalError`). The `Resources/audio` and `Resources/music` folders must stay listed under
+`sources:` in `project.yml`;
 **re-run `xcodegen generate` after adding/removing audio files** so the new files are referenced.
 
 ## App Store submission

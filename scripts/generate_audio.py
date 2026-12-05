@@ -9,6 +9,12 @@ Sessions:
                   them so the wake-up always lands at the chosen session length.
   awareness10  -> en-Trinh Mai_10 Minute Awareness of Breath.txt (plain, ~10 min)
   awareness5   -> en-Heidi_5 Minute Awareness of Breath.txt (plain, ~5 min)
+  sitting10    -> "Just Sitting" (embedded below, ~10 min). TIMELINE-placed: each
+                  section starts at its scripted timestamp; closes with the bell.
+
+Bell: a struck meditation bell synthesised from inharmonic partials (see
+bell_wav). It is mixed in AFTER the voice is mastered, so the voice's slow-down,
+reverb and loudness normalisation never smear it.
 
 Voices:
   en-f  English female  (neural)  -> original: re-paced from the EXISTING anna m4a
@@ -18,9 +24,13 @@ Voices:
   zh-m  中文 male        (Apple)   -> say "Eddy (Chinese (China mainland))"
 
 Output: MindfulnessPractice/Resources/audio/<session>-<voice>[-intro|-outro].m4a
-Resumable: existing outputs are skipped.
+Resumable: existing outputs are skipped (pass --force to rebuild the named
+session). TTS chunks are cached by text hash in build/audiowork, so a rebuild
+only re-synthesises lines that changed.
+
+Usage: generate_audio.py [all|original|awareness10|awareness5|sitting10|bell] [--force]
 """
-import os, re, subprocess, sys, tempfile, shutil, glob
+import os, re, subprocess, sys, hashlib, wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "MindfulnessPractice", "Resources")
@@ -53,25 +63,103 @@ def concat_wavs(parts, path):
             f.write(f"file '{p}'\n")
     run(["ffmpeg","-y","-f","concat","-safe","0","-i",lst,"-ar",str(SR),"-ac","1", path])
 
-def soft_bell(path):
-    # A warm singing-bowl-ish tone: low fundamental with slow decay.
-    run(["ffmpeg","-y","-f","lavfi",
-         "-i","sine=frequency=210:duration=6",
-         "-f","lavfi","-i","sine=frequency=420:duration=6",
-         "-filter_complex",
-         "[0]volume=0.6[a];[1]volume=0.25[b];[a][b]amix=inputs=2,"
-         "afade=t=out:st=1.2:d=4.8,aecho=0.8:0.9:120:0.3",
-         "-ar",str(SR),"-ac","1", path])
+def wav_dur(path):
+    """Duration of a PCM wav. pocket-tts writes *streaming* wavs whose header
+    claims 1e9 frames, so never trust nframes alone: cap it by the bytes that
+    are actually in the file."""
+    with wave.open(path) as w:
+        frame_bytes = w.getnchannels() * w.getsampwidth()
+        on_disk = max(os.path.getsize(path) - 44, 0) // frame_bytes
+        return min(w.getnframes(), on_disk) / float(w.getframerate())
 
-def calm_master(src, out_m4a, tempo=0.94, warm=True):
-    """Slow slightly, warm + gentle reverb, normalise, encode AAC m4a."""
+BELL_SR = 44100
+BELL_LEN = 16.0          # seconds of bell audio (strike -> inaudible)
+BELL = os.path.join(WORK, "bell_struck.wav")
+
+def bell_wav(path=BELL, sr=BELL_SR):
+    """A struck meditation bell / singing bowl.
+
+    Real bells are *inharmonic*: their overtones sit at non-integer ratios of
+    the fundamental (Himalayan bowl ~1 : 2.76 : 5.40 : 8.93 : 13.3), each high
+    partial dies faster than the one below, and every partial is a pair of
+    slightly detuned modes whose beating gives the slow "wah" shimmer. Add a
+    short mallet strike and a little room, and it reads as a bell rather than
+    a synth tone.
+    """
+    import numpy as np
+    from scipy import signal
+    f0 = 293.66                                   # D4: warm, clear, not shrill
+    #           ratio  amp   T60(s) beat(Hz)
+    partials = [(1.000, 1.00, 15.0, 0.80),
+                (2.756, 0.60,  9.0, 1.30),
+                (5.404, 0.32,  5.0, 2.00),
+                (8.933, 0.17,  2.8, 2.70),
+                (13.34, 0.08,  1.4, 3.40),
+                (18.64, 0.04,  0.7, 4.10)]
+    n = int(sr * BELL_LEN)
+    t = np.arange(n) / sr
+    rng = np.random.default_rng(108)
+    y = np.zeros(n)
+    for ratio, amp, t60, beat in partials:
+        f = f0 * ratio
+        env = np.exp(-6.91 * t / t60)             # -60 dB at t60
+        p1, p2 = rng.uniform(0, 2 * np.pi, 2)
+        y += amp * env * (0.62 * np.sin(2 * np.pi * (f - beat / 2) * t + p1)
+                          + 0.38 * np.sin(2 * np.pi * (f + beat / 2) * t + p2))
+    y *= 1 - np.exp(-t / 0.002)                   # 2 ms mallet attack
+    # the strike itself: a few ms of band-passed noise
+    b, a = signal.butter(2, [1500 / (sr / 2), 6000 / (sr / 2)], "band")
+    y += 0.10 * signal.lfilter(b, a, rng.standard_normal(n) * np.exp(-t / 0.010))
+    # small warm room: convolve with a low-passed, exponentially decaying noise tail
+    ir_n = int(sr * 2.4)
+    ir_t = np.arange(ir_n) / sr
+    ir = rng.standard_normal(ir_n) * np.exp(-6.91 * ir_t / 2.4)
+    bl, al = signal.butter(1, 4000 / (sr / 2))
+    ir = signal.lfilter(bl, al, ir)
+    wet = signal.fftconvolve(y, ir)[:n]
+    wet *= 0.30 * np.sqrt(np.mean(y ** 2) / max(np.mean(wet ** 2), 1e-12))
+    y = y + wet
+    fade = int(sr * 2.0)
+    y[-fade:] *= np.linspace(1, 0, fade) ** 2
+    y *= 0.50 / np.max(np.abs(y))                 # peak -6 dBFS: clear, never startling
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((y * 32767).astype("<i2").tobytes())
+    return path
+
+def calm_master(src, out_path, tempo=0.94, warm=True):
+    """Slow slightly, warm + gentle reverb, normalise. Encodes AAC when out_path
+    is .m4a, otherwise writes 44.1 kHz PCM (for further mixing)."""
     chain = [f"atempo={tempo}"]
     if warm:
         chain += ["aecho=0.85:0.9:90:0.22","lowpass=f=8200"]
     chain += ["dynaudnorm=p=0.7:m=8","afade=t=in:st=0:d=0.6"]
     af = ",".join(chain)
-    run(["ffmpeg","-y","-i",src,"-af",af,
-         "-c:a","aac","-b:a","96k","-ar","44100","-ac","1", out_m4a])
+    codec = ["-c:a","aac","-b:a","96k"] if out_path.endswith(".m4a") else []
+    run(["ffmpeg","-y","-i",src,"-af",af, *codec,"-ar","44100","-ac","1", out_path])
+
+def mix_bells(voice_wav, bell_times, out_m4a):
+    """Lay the struck bell over the mastered voice at each time (seconds) and
+    encode the final AAC m4a. The file runs on until the last bell has faded."""
+    if not os.path.exists(BELL):
+        bell_wav()
+    if not bell_times:
+        run(["ffmpeg","-y","-i",voice_wav,"-c:a","aac","-b:a","96k","-ar","44100","-ac","1",out_m4a])
+        return
+    length = wav_dur(voice_wav)
+    for bt in bell_times:
+        assert 0 <= bt <= length + 1, f"bell at {bt:.1f}s is outside the {length:.1f}s voice track"
+    cmd = ["ffmpeg","-y","-i",voice_wav]
+    graph = []
+    for i, bt in enumerate(bell_times):
+        cmd += ["-i", BELL]
+        ms = max(int(bt * 1000), 0)
+        graph.append(f"[{i+1}]adelay=delays={ms}:all=1[b{i}]")
+    ins = "[0]" + "".join(f"[b{i}]" for i in range(len(bell_times)))
+    graph.append(f"{ins}amix=inputs={len(bell_times)+1}:duration=longest:normalize=0")
+    cmd += ["-filter_complex", ";".join(graph),
+            "-c:a","aac","-b:a","96k","-ar","44100","-ac","1", out_m4a]
+    run(cmd)
 
 # ---------------------------------------------------------------- TTS backends
 DANIEL_REF = os.path.join(WORK,"ref_male.wav")
@@ -94,8 +182,11 @@ def ensure_en_voices():
         run(["pocket-tts","export-voice",ref,FEMALE_VOICE,"-q"])
 
 def tts_en(text, voice_path, out_wav):
+    tmp = out_wav + ".stream.wav"
     run(["pocket-tts","generate","--voice",voice_path,"--text",text,
-         "--output-path",out_wav,"-q"])
+         "--output-path",tmp,"-q"])
+    to_wav(tmp, out_wav)          # rewrite with a correct header (see wav_dur)
+    os.remove(tmp)
 
 SAY_VOICE = {"zh-f":"Tingting", "zh-m":"Eddy (Chinese (China mainland))"}
 def tts_zh(text, voice_key, out_wav):
@@ -104,9 +195,13 @@ def tts_zh(text, voice_key, out_wav):
     to_wav(aiff, out_wav)
     os.remove(aiff)
 
-def synth(text, voice, idx):
-    """Synthesize one chunk of `text` for `voice`; return wav path."""
-    w = os.path.join(WORK, f"chunk_{voice}_{idx}.wav")
+def synth(text, voice, idx=None):
+    """Synthesize one chunk of `text` for `voice`; return wav path. Cached by
+    (voice, text) so re-runs only synthesise lines that changed."""
+    key = hashlib.sha1(f"{voice}|{text}".encode()).hexdigest()[:16]
+    w = os.path.join(WORK, f"tts_{voice}_{key}.wav")
+    if os.path.exists(w) and wav_dur(w) > 0.2:
+        return w
     if voice == "en-m": tts_en(text, MALE_VOICE, w)
     elif voice == "en-f": tts_en(text, FEMALE_VOICE, w)
     else: tts_zh(text, voice, w)
@@ -142,6 +237,7 @@ def load_plain(fname):
         txt = f.read()
     txt = txt.replace("******","follow")
     txt = re.sub(r"\s+"," ",txt).strip()
+    txt = txt.replace("one breath at a time the bell rings", "one breath at a time. The bell rings,")
     # split into sentences, keep terminators
     parts = re.split(r"(?<=[\.\?\!])\s+", txt)
     return [p.strip() for p in parts if p.strip()]
@@ -213,25 +309,130 @@ HEIDI_ZH = [
 ]
 
 # ---------------------------------------------------------------- builders
-def build_clip(chunks, gaps, out_m4a, voice, lead=0.8, tail=2.5, bell_after=None):
+BELL_LEAD = 4.0   # seconds the bell rings alone before the voice speaks over its tail
+
+def build_clip(chunks, gaps, out_m4a, voice, lead=0.8, tail=2.5, bell_before=None):
     """chunks: list[text]; gaps: silence after each chunk (list, same len).
-    bell_after: index after which to insert a bell, or None."""
-    parts = []
-    leadp = os.path.join(WORK,"lead.wav"); silence(lead, leadp); parts.append(leadp)
-    bellp = None
-    if bell_after is not None:
-        bellp = os.path.join(WORK,"bell.wav"); soft_bell(bellp)
+    bell_before: index of the chunk the bell rings just before ("As the bell
+    rings..."), or None. The bell is mixed in after mastering."""
+    tempo = 0.96 if voice.startswith("zh") else 0.94
+    parts, cursor, bell_raw = [], 0.0, None
+    def add(path):
+        nonlocal cursor
+        parts.append(path); cursor += wav_dur(path)
+    leadp = os.path.join(WORK,"lead.wav"); silence(lead, leadp); add(leadp)
     for i, text in enumerate(chunks):
-        parts.append(synth(text, voice, i))
-        if bell_after is not None and i == bell_after:
-            parts.append(bellp)
+        if bell_before is not None and i == bell_before:
+            bell_raw = cursor
+            bp = os.path.join(WORK,f"bellgap_{voice}.wav"); silence(BELL_LEAD * tempo, bp); add(bp)
+        add(synth(text, voice))
         g = gaps[i] if i < len(gaps) else 0
         if g > 0:
-            sp = os.path.join(WORK,f"gap_{voice}_{i}.wav"); silence(g, sp); parts.append(sp)
-    tailp = os.path.join(WORK,"tail.wav"); silence(tail, tailp); parts.append(tailp)
+            sp = os.path.join(WORK,f"gap_{voice}_{i}.wav"); silence(g, sp); add(sp)
+    tailp = os.path.join(WORK,"tail.wav"); silence(tail, tailp); add(tailp)
     raw = os.path.join(WORK,"raw.wav"); concat_wavs(parts, raw)
     warm = not voice.startswith("zh")          # lighter touch on the say voices
-    calm_master(raw, out_m4a, tempo=0.96 if voice.startswith("zh") else 0.94, warm=warm)
+    mastered = os.path.join(WORK,"mastered.wav")
+    calm_master(raw, mastered, tempo=tempo, warm=warm)
+    mix_bells(mastered, [] if bell_raw is None else [bell_raw / tempo], out_m4a)
+
+def split_pauses(line):
+    """Split a script line on its '...' / '……' beats -> list of phrases."""
+    bits = re.split(r"\.\.\.|…+", line)
+    return [b.strip(" ，,") for b in bits if b.strip(" ，,")]
+
+def build_timeline(sections, out_m4a, voice, closing_bell=True):
+    """sections: list of (start_seconds, [lines]). Each section begins at its
+    scripted time in the FINAL audio (the slow-down is compensated for), lines
+    are spoken with gentle pauses, '...' beats become short pauses, and the
+    struck bell closes the practice after the last line."""
+    zh = voice.startswith("zh")
+    tempo = 0.96 if zh else 0.94
+    beat, line_gap = (1.4, 2.6) if zh else (1.6, 2.8)
+    parts, cursor = [], 0.0
+    def add(path):
+        nonlocal cursor
+        parts.append(path); cursor += wav_dur(path)
+    def pad(seconds, tag):
+        if seconds > 0.01:
+            sp = os.path.join(WORK, f"tl_{voice}_{tag}.wav"); silence(seconds, sp); add(sp)
+    for si, (start, lines) in enumerate(sections):
+        target = start * tempo if si else 0.8
+        if cursor > target + 0.5:
+            print(f"  ! {voice} section {si} overruns its slot by {(cursor-target)/tempo:.1f}s")
+        pad(target - cursor, f"s{si}")
+        for li, line in enumerate(lines):
+            phrases = split_pauses(line)
+            for pi, ph in enumerate(phrases):
+                add(synth(ph, voice))
+                if pi < len(phrases) - 1:
+                    pad(beat, f"b{si}_{li}_{pi}")
+            if li < len(lines) - 1:
+                pad(line_gap, f"l{si}_{li}")
+    pad(2.5 * tempo, "prebell")
+    bell_at = cursor / tempo
+    pad(1.0, "tail")
+    raw = os.path.join(WORK, "raw_tl.wav"); concat_wavs(parts, raw)
+    mastered = os.path.join(WORK, "mastered_tl.wav")
+    calm_master(raw, mastered, tempo=tempo, warm=not zh)
+    mix_bells(mastered, [bell_at] if closing_bell else [], out_m4a)
+
+# "Just Sitting" — 10-minute open-awareness practice. (start-seconds, lines)
+SITTING_EN = [
+ (0, [
+  "Sit down and let your weight settle into the cushion or the chair...",
+  "Feel your feet resting on the floor, or your knees grounded beneath you... You don't need to hold yourself up with effort. Let the ground carry your weight.",
+  "Let your spine lengthen gently, as if your head were resting easily at the top... Drop your shoulders away from your ears... Soften your jaw, and let your tongue rest lightly behind your teeth.",
+  "Place your hands in your lap or on your thighs... Keep your eyes softly lowered, resting your gaze on the floor a few feet ahead, staying awake to the room around you.",
+  "Take one natural breath in... and let it fall all the way out...",
+ ]),
+ (105, [
+  "Notice the sounds in the room, or outside it... You don't need to shut them out or label them. Let sounds arrive and fade on their own.",
+  "Notice the contact of your body with the seat... the air against your skin... the quiet rhythm of breathing happening all by itself.",
+  "For these ten minutes, nothing needs to be improved, solved, or achieved. Just sitting is enough.",
+ ]),
+ (255, [
+  "If you notice your mind has drifted off into plans, memories, or commentary, there's no mistake here. That's simply what minds do.",
+  "Don't argue with the thought or push it away... Just notice you were thinking, feel the weight of your body again, and come back to the next breath.",
+ ]),
+ (420, [
+  "Nothing special needs to happen right now... No special calm to chase, no finish line to reach.",
+  "Just this breath... this posture... this plain, unhurried moment.",
+ ]),
+ (570, [
+  "Begin to notice the room around you again... the light on the floor, the air in the space, the support beneath you.",
+  "Take one deeper breath in... and let it go...",
+  "When you're ready, gently move your fingers, lift your gaze, and carry this unhurried attention into whatever comes next.",
+ ]),
+]
+
+SITTING_ZH = [
+ (0, [
+  "坐下来，让身体的重量，安稳地落在坐垫或椅子上……",
+  "感受双脚踏在地面上，或是双膝稳稳地着地……你不需要费力地撑住自己。让大地，承载你的重量。",
+  "让脊柱温柔地向上延展，仿佛头部轻松地安放在顶端……双肩放下，远离耳朵……下巴放松，让舌头轻轻地停在牙齿后面。",
+  "把双手放在腿上，或大腿上……眼睛柔和地垂下，目光落在前方几步远的地面上，对周围的空间，保持清醒。",
+  "自然地吸一口气……然后，让它完全地呼出去……",
+ ]),
+ (105, [
+  "留意房间里，或房间外的声音……你不需要把它们隔绝，也不需要为它们命名。让声音，自己来，自己去。",
+  "留意身体与座位的接触……空气轻拂皮肤的感觉……还有呼吸那安静的节奏，它自己在进行着。",
+  "在这十分钟里，没有什么需要改进、解决或达成。只是坐着，就已足够。",
+ ]),
+ (255, [
+  "如果你发现心念飘到了计划、回忆或评论之中，这里没有错误。这只是心的本性。",
+  "不必与念头争辩，也不必把它推开……只要觉察到自己在思考，再次感受身体的重量，然后，回到下一次呼吸。",
+ ]),
+ (420, [
+  "此刻，不需要发生什么特别的事情……没有需要追寻的平静，也没有需要抵达的终点。",
+  "只是这一次呼吸……这个坐姿……这个平凡、从容的当下。",
+ ]),
+ (570, [
+  "开始再次留意周围的房间……地面上的光线，空间中的空气，承托着你的支撑。",
+  "深深地吸一口气……然后，放下……",
+  "当你准备好时，轻轻地动一动手指，抬起目光，把这份从容的觉察，带入接下来的一切。",
+ ]),
+]
 
 def repace_existing(intro_out, outro_out):
     """Cut the bundled anna track on detected silence and re-place lines tightly."""
@@ -290,15 +491,36 @@ def gen_plain(session, en_file, zh_list, en_pause, zh_pause):
         pause = zh_pause if zh else en_pause
         bell_idx = next((i for i,s in enumerate(sents) if ("bell" in s.lower() or "钟声" in s)), None)
         gaps = [pause]*len(sents)
-        build_clip(sents, gaps, out(name), v, lead=1.0, tail=8.0, bell_after=bell_idx)
+        build_clip(sents, gaps, out(name), v, lead=1.0, tail=8.0, bell_before=bell_idx)
+        print("built", name, round(dur(out(name)),1))
+
+def gen_sitting():
+    for v in VOICES:
+        name = f"sitting10-{v}"
+        if done(name): print("skip", name); continue
+        build_timeline(SITTING_ZH if v.startswith("zh") else SITTING_EN, out(name), v)
         print("built", name, round(dur(out(name)),1))
 
 if __name__ == "__main__":
-    which = sys.argv[1] if len(sys.argv) > 1 else "all"
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    which = args[0] if args else "all"
+    if "--force" in sys.argv or which == "bell":
+        bell_wav()                                    # always re-render the bell
+        print("bell ->", BELL)
+    if which == "bell":
+        sys.exit(0)
+    if "--force" in sys.argv:
+        prefixes = ["awareness10","awareness5","sitting10","original"] if which == "all" else [which]
+        for pre in prefixes:
+            for v in VOICES:
+                for suffix in ("", "-intro", "-outro"):
+                    p = out(f"{pre}-{v}{suffix}")
+                    if os.path.exists(p): os.remove(p)
     ensure_en_voices()
     if which in ("all","original"): gen_original()
     if which in ("all","awareness10"):
         gen_plain("awareness10","en-Trinh Mai_10 Minute Awareness of Breath.txt",TRINH_ZH,en_pause=10.0,zh_pause=6.5)
     if which in ("all","awareness5"):
         gen_plain("awareness5","en-Heidi_5 Minute Awareness of Breath.txt",HEIDI_ZH,en_pause=6.0,zh_pause=4.2)
+    if which in ("all","sitting10"): gen_sitting()
     print("DONE")

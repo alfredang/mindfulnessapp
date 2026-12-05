@@ -37,6 +37,17 @@ struct Voice: Identifiable, Hashable {
     let language: String
 }
 
+/// A background soundtrack bundled with the app.
+struct BundledTrack: Identifiable, Hashable {
+    let id: String
+    let title: String
+
+    var url: URL? {
+        Bundle.main.url(forResource: id, withExtension: "mp3")
+            ?? Bundle.main.url(forResource: id, withExtension: "mp3", subdirectory: "music")
+    }
+}
+
 enum Catalog {
     static let sessions: [MeditationSession] = [
         MeditationSession(
@@ -57,6 +68,19 @@ enum Catalog {
             subtitle: "Five-minute guided practice",
             lengthMode: .fixed
         ),
+        MeditationSession(
+            id: "sitting10",
+            title: "Just Sitting",
+            subtitle: "Ten-minute open-awareness practice",
+            lengthMode: .fixed
+        ),
+    ]
+
+    /// Soundtracks shipped in the app (`Resources/music/<id>.mp3`). The first is the
+    /// default background music on a fresh install.
+    static let bundledTracks: [BundledTrack] = [
+        BundledTrack(id: "stillness-in-the-breath", title: "Stillness in the Breath"),
+        BundledTrack(id: "breath-between-bowls", title: "Breath Between Bowls"),
     ]
 
     static let voices: [Voice] = [

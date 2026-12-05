@@ -12,14 +12,17 @@
 		1A927A2084A1C747F6290716 /* awareness10-en-m.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B02F1B7ABF69635FC669FA53 /* awareness10-en-m.m4a */; };
 		1BFD926BACB01103AB50C793 /* PracticePlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC0A126CBE12C3FB013BF2B /* PracticePlayerViewModel.swift */; };
 		22DC2FE5B44B510DD591A581 /* original-zh-m-intro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 63E1D8D07742980828F55AC2 /* original-zh-m-intro.m4a */; };
+		2755D66F8BFA6F6DACDB81C7 /* sitting10-en-m.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E0CB9B4FE063C41EB7293A5B /* sitting10-en-m.m4a */; };
 		28314667A1BE8619C8BC2786 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E3187FB43814B41E66F6D /* Catalog.swift */; };
 		31997CB62C9EE68BC1475AAD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0474B56B3F59326744082250 /* SettingsView.swift */; };
 		34253980E0F40345096D0DB0 /* awareness10-zh-m.m4a in Resources */ = {isa = PBXBuildFile; fileRef = AF142CB34452098CFD734243 /* awareness10-zh-m.m4a */; };
 		4CC3D2023769C89A2333C0EF /* PracticeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6DF73A4841C92DB4BC71811 /* PracticeSettings.swift */; };
 		566AC70393B1AC1D3027EA4A /* original-zh-m-outro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 517787806A4C5F15476AE794 /* original-zh-m-outro.m4a */; };
 		59F377C4131C42748342D492 /* original-zh-f-outro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 547F37AE591CE843A03F298E /* original-zh-f-outro.m4a */; };
+		5AB575BF0817EBF1FD515C42 /* Backdrops.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F0276850563ECB44EC6172 /* Backdrops.swift */; };
 		5DBDF1A0A8C83A67579A8785 /* awareness10-zh-f.m4a in Resources */ = {isa = PBXBuildFile; fileRef = AFA23A72977EBDED23570A7A /* awareness10-zh-f.m4a */; };
 		65B622E88DE2FCAA2CBCB1D6 /* original-en-m-intro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = AC95FB6C9AFF1AF4F451A48D /* original-en-m-intro.m4a */; };
+		6BD4D5AA8CAAB0AB05EB963D /* MusicSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4C0851D82B1C1E3458C919 /* MusicSources.swift */; };
 		950DD0F28B9EDFA298D2953E /* awareness5-en-f.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 869B793878255826C3A3EDF1 /* awareness5-en-f.m4a */; };
 		96FD51D9CC42E2598F3BF48A /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 937F466F186BBC2623E90259 /* PracticeView.swift */; };
 		A583892EAAB91C93784306C2 /* original-en-f-intro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F6484D7D5948A3CB274D0CE4 /* original-en-f-intro.m4a */; };
@@ -28,12 +31,17 @@
 		BBA1A89F05E3230B57FA910D /* awareness5-en-m.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 103DEF145E236CD4AF504B8F /* awareness5-en-m.m4a */; };
 		C17ACB18AFE8EB09EC70B476 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25590946B5356BC89234A709 /* Theme.swift */; };
 		C5B37231BF2058D61ED4160C /* awareness10-en-f.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 022D31E506AFCBCF6E586516 /* awareness10-en-f.m4a */; };
+		C63097BE9E44A512AAE92D54 /* sitting10-en-f.m4a in Resources */ = {isa = PBXBuildFile; fileRef = ABDEA84A94D3CEFC2AAFD3AC /* sitting10-en-f.m4a */; };
 		C6B233942E6134CB24916784 /* original-zh-f-intro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F4C7EB830E609F41E68A024B /* original-zh-f-intro.m4a */; };
 		CC2CB64F9F8C470AEA816180 /* awareness5-zh-m.m4a in Resources */ = {isa = PBXBuildFile; fileRef = A447C49BE944B27AED28919F /* awareness5-zh-m.m4a */; };
 		DA6EB3E726A5C25DDE145A81 /* awareness5-zh-f.m4a in Resources */ = {isa = PBXBuildFile; fileRef = DC28236BE26196CEB590CFEC /* awareness5-zh-f.m4a */; };
 		E2103BC1930EE82FEAA8E254 /* MindfulnessPracticeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21669192D2FD7A260EFFFF39 /* MindfulnessPracticeApp.swift */; };
 		E6571B0EF50B43EBCD65C257 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3230A96F94975ADF9D9F14 /* MainTabView.swift */; };
+		E87FC9CC0E0521A6CC6D1105 /* sitting10-zh-m.m4a in Resources */ = {isa = PBXBuildFile; fileRef = FD497ACC202460574369F6DE /* sitting10-zh-m.m4a */; };
+		EA41A5B22207DFBEC7957624 /* sitting10-zh-f.m4a in Resources */ = {isa = PBXBuildFile; fileRef = FC22EB353AA1BE2516331048 /* sitting10-zh-f.m4a */; };
+		F43B97F1E2C792D8DAB95DA1 /* stillness-in-the-breath.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = CC117A17748529554A975AAA /* stillness-in-the-breath.mp3 */; };
 		F54BC1C6ECB3C4A9A078135E /* original-en-m-outro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 08406DDA7279199858CC3C0A /* original-en-m-outro.m4a */; };
+		F68006B24DD49DE71845A31A /* breath-between-bowls.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = DD14984604AE93751B16C173 /* breath-between-bowls.mp3 */; };
 		F94F1A4260839C34195141DC /* original-en-f-outro.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 78B74F32FFEA232AE53CC2A2 /* original-en-f-outro.m4a */; };
 		FDEFE2328847CC70828BEB5B /* MusicPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250FA8660ABFF311E19592FB /* MusicPicker.swift */; };
 /* End PBXBuildFile section */
@@ -53,22 +61,30 @@
 		547F37AE591CE843A03F298E /* original-zh-f-outro.m4a */ = {isa = PBXFileReference; path = "original-zh-f-outro.m4a"; sourceTree = "<group>"; };
 		5A1E3187FB43814B41E66F6D /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
 		63E1D8D07742980828F55AC2 /* original-zh-m-intro.m4a */ = {isa = PBXFileReference; path = "original-zh-m-intro.m4a"; sourceTree = "<group>"; };
+		6E4C0851D82B1C1E3458C919 /* MusicSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicSources.swift; sourceTree = "<group>"; };
 		78B74F32FFEA232AE53CC2A2 /* original-en-f-outro.m4a */ = {isa = PBXFileReference; path = "original-en-f-outro.m4a"; sourceTree = "<group>"; };
 		869B793878255826C3A3EDF1 /* awareness5-en-f.m4a */ = {isa = PBXFileReference; path = "awareness5-en-f.m4a"; sourceTree = "<group>"; };
 		8F3230A96F94975ADF9D9F14 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		937F466F186BBC2623E90259 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
 		A447C49BE944B27AED28919F /* awareness5-zh-m.m4a */ = {isa = PBXFileReference; path = "awareness5-zh-m.m4a"; sourceTree = "<group>"; };
+		ABDEA84A94D3CEFC2AAFD3AC /* sitting10-en-f.m4a */ = {isa = PBXFileReference; path = "sitting10-en-f.m4a"; sourceTree = "<group>"; };
 		AC2223B9744D7100B2A08644 /* FeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackView.swift; sourceTree = "<group>"; };
 		AC95FB6C9AFF1AF4F451A48D /* original-en-m-intro.m4a */ = {isa = PBXFileReference; path = "original-en-m-intro.m4a"; sourceTree = "<group>"; };
 		AF142CB34452098CFD734243 /* awareness10-zh-m.m4a */ = {isa = PBXFileReference; path = "awareness10-zh-m.m4a"; sourceTree = "<group>"; };
 		AFA23A72977EBDED23570A7A /* awareness10-zh-f.m4a */ = {isa = PBXFileReference; path = "awareness10-zh-f.m4a"; sourceTree = "<group>"; };
 		B02F1B7ABF69635FC669FA53 /* awareness10-en-m.m4a */ = {isa = PBXFileReference; path = "awareness10-en-m.m4a"; sourceTree = "<group>"; };
 		B6DF73A4841C92DB4BC71811 /* PracticeSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSettings.swift; sourceTree = "<group>"; };
+		B7F0276850563ECB44EC6172 /* Backdrops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backdrops.swift; sourceTree = "<group>"; };
 		C627630C9131D2B31DC3C526 /* MoodAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodAnimationView.swift; sourceTree = "<group>"; };
+		CC117A17748529554A975AAA /* stillness-in-the-breath.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "stillness-in-the-breath.mp3"; sourceTree = "<group>"; };
 		DC28236BE26196CEB590CFEC /* awareness5-zh-f.m4a */ = {isa = PBXFileReference; path = "awareness5-zh-f.m4a"; sourceTree = "<group>"; };
+		DD14984604AE93751B16C173 /* breath-between-bowls.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "breath-between-bowls.mp3"; sourceTree = "<group>"; };
+		E0CB9B4FE063C41EB7293A5B /* sitting10-en-m.m4a */ = {isa = PBXFileReference; path = "sitting10-en-m.m4a"; sourceTree = "<group>"; };
 		F21AAC43ABA5C7BCD59ED183 /* MindfulnessPractice.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MindfulnessPractice.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F4C7EB830E609F41E68A024B /* original-zh-f-intro.m4a */ = {isa = PBXFileReference; path = "original-zh-f-intro.m4a"; sourceTree = "<group>"; };
 		F6484D7D5948A3CB274D0CE4 /* original-en-f-intro.m4a */ = {isa = PBXFileReference; path = "original-en-f-intro.m4a"; sourceTree = "<group>"; };
+		FC22EB353AA1BE2516331048 /* sitting10-zh-f.m4a */ = {isa = PBXFileReference; path = "sitting10-zh-f.m4a"; sourceTree = "<group>"; };
+		FD497ACC202460574369F6DE /* sitting10-zh-m.m4a */ = {isa = PBXFileReference; path = "sitting10-zh-m.m4a"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -108,6 +124,10 @@
 				547F37AE591CE843A03F298E /* original-zh-f-outro.m4a */,
 				63E1D8D07742980828F55AC2 /* original-zh-m-intro.m4a */,
 				517787806A4C5F15476AE794 /* original-zh-m-outro.m4a */,
+				ABDEA84A94D3CEFC2AAFD3AC /* sitting10-en-f.m4a */,
+				E0CB9B4FE063C41EB7293A5B /* sitting10-en-m.m4a */,
+				FC22EB353AA1BE2516331048 /* sitting10-zh-f.m4a */,
+				FD497ACC202460574369F6DE /* sitting10-zh-m.m4a */,
 			);
 			name = audio;
 			path = MindfulnessPractice/Resources/audio;
@@ -117,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				5D48A5C260B6316D363755E1 /* audio */,
+				B7EAA87FE471B8D4258FC04A /* music */,
 				5340B8A9ED1092180D5D3F4E /* Resources */,
 				B39029E75DCA65FD99846AD8 /* Sources */,
 				40E477E8C3650D70B0998AEC /* Products */,
@@ -127,12 +148,14 @@
 			isa = PBXGroup;
 			children = (
 				4B81482C67ABE84D5304FADF /* AboutView.swift */,
+				B7F0276850563ECB44EC6172 /* Backdrops.swift */,
 				5A1E3187FB43814B41E66F6D /* Catalog.swift */,
 				AC2223B9744D7100B2A08644 /* FeedbackView.swift */,
 				8F3230A96F94975ADF9D9F14 /* MainTabView.swift */,
 				21669192D2FD7A260EFFFF39 /* MindfulnessPracticeApp.swift */,
 				C627630C9131D2B31DC3C526 /* MoodAnimationView.swift */,
 				250FA8660ABFF311E19592FB /* MusicPicker.swift */,
+				6E4C0851D82B1C1E3458C919 /* MusicSources.swift */,
 				0BC0A126CBE12C3FB013BF2B /* PracticePlayerViewModel.swift */,
 				B6DF73A4841C92DB4BC71811 /* PracticeSettings.swift */,
 				937F466F186BBC2623E90259 /* PracticeView.swift */,
@@ -141,6 +164,16 @@
 			);
 			name = Sources;
 			path = MindfulnessPractice/Sources;
+			sourceTree = "<group>";
+		};
+		B7EAA87FE471B8D4258FC04A /* music */ = {
+			isa = PBXGroup;
+			children = (
+				DD14984604AE93751B16C173 /* breath-between-bowls.mp3 */,
+				CC117A17748529554A975AAA /* stillness-in-the-breath.mp3 */,
+			);
+			name = music;
+			path = MindfulnessPractice/Resources/music;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -208,6 +241,7 @@
 				BBA1A89F05E3230B57FA910D /* awareness5-en-m.m4a in Resources */,
 				DA6EB3E726A5C25DDE145A81 /* awareness5-zh-f.m4a in Resources */,
 				CC2CB64F9F8C470AEA816180 /* awareness5-zh-m.m4a in Resources */,
+				F68006B24DD49DE71845A31A /* breath-between-bowls.mp3 in Resources */,
 				A583892EAAB91C93784306C2 /* original-en-f-intro.m4a in Resources */,
 				F94F1A4260839C34195141DC /* original-en-f-outro.m4a in Resources */,
 				65B622E88DE2FCAA2CBCB1D6 /* original-en-m-intro.m4a in Resources */,
@@ -216,6 +250,11 @@
 				59F377C4131C42748342D492 /* original-zh-f-outro.m4a in Resources */,
 				22DC2FE5B44B510DD591A581 /* original-zh-m-intro.m4a in Resources */,
 				566AC70393B1AC1D3027EA4A /* original-zh-m-outro.m4a in Resources */,
+				C63097BE9E44A512AAE92D54 /* sitting10-en-f.m4a in Resources */,
+				2755D66F8BFA6F6DACDB81C7 /* sitting10-en-m.m4a in Resources */,
+				EA41A5B22207DFBEC7957624 /* sitting10-zh-f.m4a in Resources */,
+				E87FC9CC0E0521A6CC6D1105 /* sitting10-zh-m.m4a in Resources */,
+				F43B97F1E2C792D8DAB95DA1 /* stillness-in-the-breath.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -227,12 +266,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				AEA7C9CD6D10DC11DDBA6B16 /* AboutView.swift in Sources */,
+				5AB575BF0817EBF1FD515C42 /* Backdrops.swift in Sources */,
 				28314667A1BE8619C8BC2786 /* Catalog.swift in Sources */,
 				0CEF8665638170BB2C521658 /* FeedbackView.swift in Sources */,
 				E6571B0EF50B43EBCD65C257 /* MainTabView.swift in Sources */,
 				E2103BC1930EE82FEAA8E254 /* MindfulnessPracticeApp.swift in Sources */,
 				00B849A3589A64A7AB1B348B /* MoodAnimationView.swift in Sources */,
 				FDEFE2328847CC70828BEB5B /* MusicPicker.swift in Sources */,
+				6BD4D5AA8CAAB0AB05EB963D /* MusicSources.swift in Sources */,
 				1BFD926BACB01103AB50C793 /* PracticePlayerViewModel.swift in Sources */,
 				4CC3D2023769C89A2333C0EF /* PracticeSettings.swift in Sources */,
 				96FD51D9CC42E2598F3BF48A /* PracticeView.swift in Sources */,
