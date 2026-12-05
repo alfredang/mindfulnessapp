@@ -358,7 +358,7 @@ def submit_for_review(tok, aid, vid):
             return
         last = b
         time.sleep(6)
-    sys.exit(f"submit failed after retries: {last[:400]}")
+    sys.exit(f"submit failed after retries (full App Store Connect response):\n{last}")
 
 
 def cmd_submit(a):

@@ -28,6 +28,9 @@ final class PracticePlayerViewModel: ObservableObject {
     private var session = Catalog.sessions[0]
     private var preferredLength: Double = 10 * 60
     private var musicVolumePref = 0.5
+    /// Music-only mode: narration is muted (kept running silently so toggling back
+    /// mid-session drops straight into the right place) and the music plays fuller.
+    private var musicOnly = false
     private var loadedMusicKey: String?
     private var resumeAfterInterruption = false
 
@@ -63,6 +66,7 @@ final class PracticePlayerViewModel: ObservableObject {
         }
 
         audioMissing = (introPlayer == nil)
+        applyNarrationVolume()
         recomputeSessionLength()
         currentTime = 0
     }
@@ -103,9 +107,23 @@ final class PracticePlayerViewModel: ObservableObject {
         musicPlayer?.volume = musicLevel
     }
 
+    /// Switch music-only mode. Takes effect immediately, even mid-session.
+    func setMusicOnly(_ on: Bool) {
+        musicOnly = on
+        applyNarrationVolume()
+        musicPlayer?.volume = musicLevel
+    }
+
+    private func applyNarrationVolume() {
+        let v: Float = musicOnly ? 0 : 1
+        introPlayer?.volume = v
+        outroPlayer?.volume = v
+    }
+
     /// Background music sits gently beneath the voice: a 0...1 user setting scaled
-    /// into a quiet ceiling so it never overpowers the narration.
-    private var musicLevel: Float { Float(musicVolumePref) * 0.45 }
+    /// into a quiet ceiling so it never overpowers the narration. With the narration
+    /// off (music only) it plays at a fuller level.
+    private var musicLevel: Float { Float(musicVolumePref) * (musicOnly ? 0.9 : 0.45) }
 
     private func loadMusic(_ music: ResolvedMusic) {
         guard let url = music.url else {

@@ -40,6 +40,7 @@ struct PracticeView: View {
         .onChange(of: settings.voiceId) { _, _ in reloadAudio() }
         .onChange(of: settings.sessionLength) { _, new in viewModel.setPreferredLength(new) }
         .onChange(of: settings.musicEnabled) { _, _ in applyMusic() }
+        .onChange(of: settings.musicOnly) { _, _ in applyMusic() }
         .onChange(of: settings.musicChoiceKey) { _, _ in applyMusic() }
         .onChange(of: settings.musicPersistentID) { _, _ in applyMusic() }
         .onChange(of: settings.importedMusic) { _, _ in applyMusic() }
@@ -82,13 +83,16 @@ struct PracticeView: View {
             }
             .tint(Theme.ink)
             .accessibilityLabel("Background animation")
+            // Music only: silences the narration and plays just the soundtrack.
             Button {
-                settings.musicEnabled.toggle()
+                settings.musicOnly.toggle()
             } label: {
-                Image(systemName: settings.musicEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                Image(systemName: "music.note")
+                    .symbolEffect(.bounce, value: settings.musicOnly)
             }
-            .tint(settings.musicEnabled ? Theme.accent : Theme.mutedInk)
-            .accessibilityLabel(settings.musicEnabled ? "Background music on" : "Background music off")
+            .tint(settings.musicOnly ? Theme.accent : Theme.mutedInk)
+            .accessibilityLabel("Music only")
+            .accessibilityValue(settings.musicOnly ? "On, narration off" : "Off")
         }
     }
 
@@ -125,7 +129,15 @@ struct PracticeView: View {
             Text(session.subtitle)
                 .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(Theme.mutedInk)
+            if settings.musicOnly {
+                Label("Music only · narration off", systemImage: "music.note")
+                    .font(.system(.footnote, design: .rounded))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.top, 4)
+                    .transition(.opacity)
+            }
         }
+        .animation(.easeInOut(duration: 0.3), value: settings.musicOnly)
         .shadow(color: .black.opacity(0.35), radius: 10, y: 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 22)
@@ -143,7 +155,7 @@ struct PracticeView: View {
                     .foregroundStyle(Theme.mutedInk)
                     .multilineTextAlignment(.center)
             }
-            if settings.musicEnabled, let musicError = viewModel.musicError {
+            if settings.musicEnabled || settings.musicOnly, let musicError = viewModel.musicError {
                 Text(musicError)
                     .font(.footnote)
                     .foregroundStyle(Theme.mutedInk)
@@ -202,8 +214,11 @@ struct PracticeView: View {
     }
 
     private func applyMusic() {
-        viewModel.applyMusic(enabled: settings.musicEnabled, volume: settings.musicVolume,
-                             music: settings.musicEnabled ? settings.resolvedMusic() : nil)
+        // Music only always plays the soundtrack, even if background music is off in Settings.
+        let musicOn = settings.musicEnabled || settings.musicOnly
+        viewModel.setMusicOnly(settings.musicOnly)
+        viewModel.applyMusic(enabled: musicOn, volume: settings.musicVolume,
+                             music: musicOn ? settings.resolvedMusic() : nil)
     }
 
     private func controlButton(title: String, systemImage: String, prominent: Bool = false,

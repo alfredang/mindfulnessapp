@@ -14,6 +14,9 @@ final class PracticeSettings: ObservableObject {
     @Published var backdropId: String { didSet { defaults.set(backdropId, forKey: K.backdrop) } }
 
     @Published var musicEnabled: Bool { didSet { defaults.set(musicEnabled, forKey: K.musicOn) } }
+    /// "Music only" (the music-note button on the Practice screen): the narration is
+    /// silenced and the soundtrack plays on its own for the session's length.
+    @Published var musicOnly: Bool { didSet { defaults.set(musicOnly, forKey: K.musicOnly) } }
     /// 0...1 — scales the (already quiet) background-music level. Default 0.5.
     @Published var musicVolume: Double { didSet { defaults.set(musicVolume, forKey: K.musicVol) } }
     /// `MusicChoice.key` of the selected soundtrack.
@@ -38,6 +41,7 @@ final class PracticeSettings: ObservableObject {
         backdropId = defaults.string(forKey: K.backdrop) ?? Backdrop.aurora.rawValue
         // Music is on by default now that the app ships its own soundtracks.
         musicEnabled = defaults.object(forKey: K.musicOn) as? Bool ?? true
+        musicOnly = defaults.bool(forKey: K.musicOnly)
         let storedVol = defaults.object(forKey: K.musicVol) as? Double
         musicVolume = storedVol ?? 0.5
         let title = defaults.string(forKey: K.musicTitle)
@@ -132,6 +136,7 @@ final class PracticeSettings: ObservableObject {
         static let length = "pref.sessionLength"
         static let backdrop = "pref.backdrop"
         static let musicOn = "pref.musicEnabled"
+        static let musicOnly = "pref.musicOnly"
         static let musicVol = "pref.musicVolume"
         static let musicChoice = "pref.musicChoice"
         static let musicTitle = "pref.musicTitle"

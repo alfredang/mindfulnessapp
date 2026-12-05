@@ -35,6 +35,8 @@ no network, no data collection.
 - 🎵 **Background music** — on by default with two bundled soundtracks ("Stillness in the Breath",
   "Breath Between Bowls"); add a song from your Apple Music library or import your own MP3s;
   volume control (default 50%), fades out at the end of the session
+- 🎶 **Music only** — tap the music note on the Practice screen to silence the narration and just
+  play the soundtrack for the session; tap again to bring the voice back, even mid-session
 - 🌌 **6 animated backdrops** — Aurora, Breathing Orb, Ripples, Starry Night, Ocean Waves, Fireflies
 - ▶️ **Start ⇄ Stop** toggle plus **Pause / Resume**, with a draggable progress scrubber
 - 📱 **iPhone-only**, portrait, fully offline — nothing leaves the device
@@ -49,7 +51,7 @@ Swift files under [`MindfulnessPractice/Sources/`](MindfulnessPractice/Sources/)
 | `MainTabView.swift` | Bottom tabs (Practice / Settings / Feedback / About); owns the shared `PracticeSettings` |
 | `Catalog.swift` | Data model — sessions (flexible/fixed), voices, bundled soundtracks; resolves audio file names |
 | `PracticeSettings.swift` | `@MainActor` `ObservableObject` persisting session/voice/length/backdrop/music to `UserDefaults` |
-| `PracticeView.swift` | Practice UI — top-nav (session, length, backdrop, music toggle), scrubber, transport, animated backdrop |
+| `PracticeView.swift` | Practice UI — top-nav (session, length, backdrop, Music-only toggle), scrubber, transport, animated backdrop |
 | `PracticePlayerViewModel.swift` | `@MainActor` `ObservableObject` — schedules intro/outro + music on the **audio-device clock** so the session survives backgrounding; handles interruptions |
 | `SettingsView.swift` | Voice, backdrop grid, soundtrack list (bundled / Apple Music / imported), volume |
 | `MusicSources.swift` | `MusicChoice` (bundled / library / file) and `ImportedMusic` (user files in Documents) |

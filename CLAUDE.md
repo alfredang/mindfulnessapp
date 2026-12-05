@@ -24,7 +24,9 @@ schedules a variable silence between them so the closing "wake-up" always lands 
 chosen length. **Fixed** sessions are a single pre-paced clip (length = the file's duration).
 
 Top nav (Practice screen): session picker, length picker (flexible only), backdrop picker and a
-background-music on/off toggle. The **Settings** tab holds voice, a live 6-backdrop grid, and
+**music-note "Music only" toggle** (`PracticeSettings.musicOnly`): narration is muted (kept running
+silently so it can be switched back mid-session) and the soundtrack plays alone at a fuller level.
+Music under the narration is the separate Settings "Play background music" toggle. The **Settings** tab holds voice, a live 6-backdrop grid, and
 background music: **on by default** with two bundled soundtracks (`Resources/music/*.mp3`), plus a
 song from the Music library (`MPMediaPickerController`, persisted by `persistentID`; DRM'd
 streaming tracks have no `assetURL` and can't play) or the user's own files imported via
