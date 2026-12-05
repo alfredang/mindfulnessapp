@@ -21,3 +21,12 @@ __pycache__/
 
 # Playwright
 .playwright-mcp/
+*.p12
+*.mobileprovision
+*.ipa
+
+# Distribution archives (rebuildable — never pushed to GitHub)
+*.zip
+
+# Source material the project was derived from — not ours to republish.
+**/reference/

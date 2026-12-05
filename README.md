@@ -22,7 +22,7 @@ no network, no data collection.
 - **MediaPlayer** — `MPMediaPickerController` to pick background music from the user's library
 - **Files import** — `fileImporter` for the user's own MP3 / M4A / WAV files (iCloud Drive, Google Drive, …)
 - **XcodeGen** — the Xcode project is generated from [`project.yml`](project.yml)
-- **GitHub Actions** — auto-build + sign + submit to the App Store on every push to `main`
+- **GitHub Actions** — auto-build + sign + submit to the App Store on app-code pushes to `main`
 
 ## Features
 
@@ -58,6 +58,8 @@ Swift files under [`MindfulnessPractice/Sources/`](MindfulnessPractice/Sources/)
 | `MusicPicker.swift` | `MPMediaPickerController` wrapper; restores a saved song via `persistentID` |
 | `Backdrops.swift` | The 6 backdrops (`Backdrop` enum + `BackdropView`); Canvas + `TimelineView` |
 | `MoodAnimationView.swift` | The Aurora backdrop (drifting colour fields + rising motes) |
+| `FeedbackView.swift` | Feedback tab |
+| `AboutView.swift` | About tab (version, credits) |
 | `Theme.swift` | Central color palette (zen sage) |
 
 Playback is driven by hardware time (`AVAudioPlayer.play(atTime:)`), not a foreground `Timer`, so
@@ -93,7 +95,16 @@ This repo bundles two project-level skills:
 [`app-store-submission`](.claude/skills/app-store-submission/) (archive, sign, upload, and submit
 via the ASC API + Xcode CLI) and [`ios-auto-release`](.claude/skills/ios-auto-release/) — a GitHub
 Actions pipeline ([`.github/workflows/ios-release.yml`](.github/workflows/ios-release.yml)) that
-**auto-builds, signs, uploads, and submits to the App Store on every push to `main`**.
+**auto-builds, signs, uploads, and submits to the App Store on every push to `main` that changes
+app code** (docs, CI and skill changes never trigger a release). The App Store's "What's New" text
+comes from [`CHANGELOG.md`](CHANGELOG.md).
+
+> **iOS 27 SDK (ITMS-90725).** From April 2027 the App Store only accepts builds made with Xcode 27.
+> GitHub's hosted macOS runners don't have Xcode 27 yet (`macos-26` tops out at Xcode 26.6), so the
+> workflow's **iOS SDK guard** warns on older SDKs now and blocks the upload from 1 April 2027.
+> Until the runner ships Xcode 27, release from a Mac with Xcode 27 (archive → export with
+> [`ExportOptions.plist`](ExportOptions.plist) → `altool` upload → submit via the ASC API).
+> Version 1.2 (build 2612051432) was built this way with the iOS 27.2 SDK.
 
 ## Acknowledgements
 
