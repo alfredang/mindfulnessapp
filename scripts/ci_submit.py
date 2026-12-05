@@ -361,12 +361,38 @@ def submit_for_review(tok, aid, vid):
     sys.exit(f"submit failed after retries (full App Store Connect response):\n{last}")
 
 
+# Optional / conditional fields that may legitimately stay null.
+AGE_OPTIONAL = {"kidsAgeBand", "gracRatingClassificationNumber", "developerAgeRatingInfoUrl",
+                "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
+                "socialMediaAgeRestricted"}
+
+
+def check_age_rating(tok, aid):
+    """Apple adds age-rating questions over time (2026: datingAndRelationships, sharedLocation,
+    socialMedia…). Unanswered ones are null and make submit 409 ENTITY_STATE_INVALID with a
+    truncated '/v1/ageRatingDeclarations' associated error. Fail early and name them — the
+    answers are the app owner's declaration, so this never fills them in."""
+    s, d = jget("GET", f"/v1/apps/{aid}/appInfos", tok)
+    for info in d.get("data", []):
+        st = info["attributes"].get("appStoreState") or info["attributes"].get("state") or ""
+        if st == "READY_FOR_SALE":
+            continue
+        s, ar = jget("GET", f"/v1/appInfos/{info['id']}/ageRatingDeclaration", tok)
+        attrs = (ar.get("data") or {}).get("attributes", {}) if isinstance(ar, dict) else {}
+        missing = sorted(k for k, v in attrs.items() if v is None and k not in AGE_OPTIONAL)
+        if missing:
+            sys.exit("Age rating has unanswered questions: " + ", ".join(missing) +
+                     f"\nAnswer them in App Store Connect → App Information → Age Rating, or PATCH "
+                     f"/v1/ageRatingDeclarations/{(ar.get('data') or {}).get('id')} (booleans / NONE…).")
+
+
 def cmd_submit(a):
     tok = token(); aid = app_id(tok)
     vid, created = ensure_version(tok, aid, a.version, a.screenshots_dir)
     cancel_active(tok, aid)                                    # free the version for edits
     set_whats_new(tok, vid, changelog_notes(a.version))       # record CHANGELOG as What's New
     attach_build(tok, aid, vid, a.build)
+    check_age_rating(tok, aid)
     submit_for_review(tok, aid, vid)
 
 
