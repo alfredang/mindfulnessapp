@@ -62,9 +62,15 @@ Then `gh secret list --repo $REPO` should show all six. Trigger with a push or
 
 ## Hard-won gotchas (already handled in the templates)
 
-- **iOS 26 SDK required.** App Store Connect rejects uploads built with an older SDK
-  (409 "must be built with the iOS 26 SDK or later"). The workflow runs `maxim-lobanov/setup-xcode`
-  with `latest-stable`; ensure the runner image actually has Xcode 26 (`macos-15`/`macos-26`).
+- **iOS 27 SDK required from April 2027 (ITMS-90725).** `latest-stable` only picks what the
+  runner image has: GitHub's `macos-26` image tops out at Xcode 26.6 / iOS 26.5 SDK and there is no
+  `macos-27` image (checked Dec 2026), so CI builds draw the ITMS-90725 email. The template's
+  "iOS SDK guard" step warns now and fails from 2027-04-01. Until the image ships Xcode 27, release
+  with local Xcode 27 via `asc-api-submit`: install the "<App> App Store" profile from the ASC API
+  (`GET /v1/profiles?filter[name]=…` → write `profileContent` to `~/Library/MobileDevice/Provisioning
+  Profiles/<uuid>.mobileprovision`), archive with the same overrides as CI, confirm
+  `DTSDKName iphoneos27.x` in the archived Info.plist, upload, then swap the build (cancel the
+  WAITING_FOR_REVIEW submission → DEVELOPER_REJECTED → resubmit with `--build`).
 - **Externally-managed Python on macOS runners.** `pip3 install` fails with PEP 668; use
   `actions/setup-python` (the template does) and `pip install`.
 - **Release archive defaults to automatic signing** and fails for iCloud/other entitlements with the

@@ -44,8 +44,20 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - name: Show Xcode / iOS SDK used for the build
-        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+      # GitHub's hosted images had NO Xcode 27 as of Dec 2026 (macos-26 tops out at Xcode 26.6 /
+      # iOS 26.5 SDK), so `latest-stable` alone does not satisfy ITMS-90725. Until the image ships
+      # Xcode 27, release locally with Xcode 27 (asc-api-submit skill). This guard warns now and
+      # refuses to upload a pre-iOS-27 build once Apple enforces it (April 2027).
+      - name: iOS SDK guard (ITMS-90725)
+        run: |
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version); MAJOR=${SDK%%.*}
+          echo "iOS SDK: $SDK"
+          if [ "$MAJOR" -lt 27 ]; then
+            MSG="Built with iOS $SDK SDK; App Store requires the iOS 27 SDK (Xcode 27) from April 2027 (ITMS-90725). This runner has no Xcode 27: release locally with Xcode 27 instead."
+            if [ "$(date -u +%Y%m%d)" -ge 20270401 ]; then echo "::error::$MSG"; exit 1; fi
+            echo "::warning::$MSG"
+          fi
 
       - uses: actions/setup-python@v5
         with:
